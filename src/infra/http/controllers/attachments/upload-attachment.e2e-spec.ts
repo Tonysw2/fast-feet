@@ -2,10 +2,12 @@ import { join } from 'node:path'
 import { INestApplication } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { Test } from '@nestjs/testing'
+import { Uploader } from 'src/domain/delivery/application/storage/uploader'
 import { AppModule } from 'src/infra/app.module'
 import { DatabaseModule } from 'src/infra/database/database.module'
 import request from 'supertest'
 import { AdminFactory } from 'tests/factories/make-admin'
+import { FakeUploader } from 'tests/storage/fake-uploader'
 
 describe('UploadAttachmentController (E2E)', () => {
   let app: INestApplication
@@ -16,7 +18,10 @@ describe('UploadAttachmentController (E2E)', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule, DatabaseModule],
       providers: [AdminFactory],
-    }).compile()
+    })
+      .overrideProvider(Uploader)
+      .useClass(FakeUploader)
+      .compile()
 
     app = moduleRef.createNestApplication()
     await app.init()
@@ -40,7 +45,10 @@ describe('UploadAttachmentController (E2E)', () => {
     const response = await request(app.getHttpServer())
       .post('/attachments')
       .set('Authorization', `Bearer ${accessToken}`)
-      .attach('file', join(__dirname, '../../../../tests/assets/img1-min.png'))
+      .attach(
+        'file',
+        join(__dirname, '../../../../../tests/assets/img1-min.png'),
+      )
 
     expect(response.statusCode).toBe(201)
     expect(response.body).toEqual(
