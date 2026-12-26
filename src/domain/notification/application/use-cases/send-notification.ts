@@ -1,7 +1,8 @@
+import { Injectable } from '@nestjs/common'
 import { type Either, right } from 'src/core/either'
 import { UniqueEntityId } from 'src/core/value-objects/unique-entity-id'
 import { Notification } from '../../enterprise/entities/notification'
-import type { NotificationsRepository } from '../repositories/notifications-repository'
+import { NotificationsRepository } from '../repositories/notifications-repository'
 
 interface SendNotificationUseCaseRequest {
   recipientId: string
@@ -14,6 +15,7 @@ type SendNotificationUseCaseResponse = Either<
   { notification: Notification }
 >
 
+@Injectable()
 export class SendNotificationUseCase {
   constructor(private readonly notificationsRepo: NotificationsRepository) {}
 

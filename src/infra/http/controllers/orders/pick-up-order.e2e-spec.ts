@@ -1,8 +1,10 @@
 import { INestApplication } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { Test } from '@nestjs/testing'
+import { DomainEvents } from 'src/core/events/domain-events'
 import { AppModule } from 'src/infra/app.module'
 import { DatabaseModule } from 'src/infra/database/database.module'
+import { PrismaService } from 'src/infra/database/prisma.service'
 import request from 'supertest'
 import { CourierFactory } from 'tests/factories/make-courier'
 import { OrderFactory } from 'tests/factories/make-order'
@@ -14,6 +16,7 @@ describe('PickUpOrderController (E2E)', () => {
   let courierFactory: CourierFactory
   let orderFactory: OrderFactory
   let recipientFactory: RecipientFactory
+  let prisma: PrismaService
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -28,6 +31,11 @@ describe('PickUpOrderController (E2E)', () => {
     courierFactory = moduleRef.get(CourierFactory)
     orderFactory = moduleRef.get(OrderFactory)
     recipientFactory = moduleRef.get(RecipientFactory)
+    prisma = moduleRef.get(PrismaService)
+  })
+
+  afterEach(() => {
+    DomainEvents.shouldRun = false
   })
 
   afterAll(async () => {
@@ -49,5 +57,32 @@ describe('PickUpOrderController (E2E)', () => {
       .set('Authorization', `Bearer ${accessToken}`)
 
     expect(response.statusCode).toBe(204)
+  })
+
+  it('[PATCH] /orders/:id/pick-up - should save a notification for the recipient', async () => {
+    DomainEvents.shouldRun = true
+
+    const courier = await courierFactory.makeCourier()
+    const recipient = await recipientFactory.makeRecipient()
+    const order = await orderFactory.makeOrder({ recipientId: recipient.id })
+
+    const accessToken = await jwtService.signAsync({
+      sub: courier.id.toString(),
+      role: courier.role,
+    })
+
+    const response = await request(app.getHttpServer())
+      .patch(`/orders/${order.id.toString()}/pick-up`)
+      .set('Authorization', `Bearer ${accessToken}`)
+
+    expect(response.statusCode).toBe(204)
+
+    await vi.waitFor(async () => {
+      const notifications = await prisma.notification.findMany({
+        where: { recipientId: recipient.id.toString() },
+      })
+
+      expect(notifications).toHaveLength(1)
+    })
   })
 })
