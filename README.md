@@ -1,73 +1,120 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="200" alt="Nest Logo" /></a>
-</p>
+# Fast Feet
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Fast Feet is a REST API for a delivery company. Admins manage couriers, recipients and orders, and couriers pick up and deliver the orders near them.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+This is a course project (Rocketseat).
 
-## Description
+## Table of Contents
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- [Features](#features)
+- [Technologies](#technologies)
+- [Architecture](#architecture)
+- [Installation and Setup](#installation-and-setup)
+- [Tests](#tests)
+- [Environment Variables](#environment-variables)
 
-## Installation
+## Features
 
-```bash
-$ pnpm install
-```
+- **Access Control:** Sign in with CPF and password, with separate permissions for admins and couriers.
+- **Courier, Recipient and Order Management:** Admins can create, list, edit and delete all of them.
+- **Nearby Orders:** Couriers can list the waiting orders within 50 km of their location.
+- **Delivery Flow:** Orders go from waiting to picked up, and then to delivered or returned. Only the courier who picked up an order can deliver or return it.
+- **Proof of Delivery:** A photo is required to mark an order as delivered.
+- **Notifications:** A notification is saved for the recipient every time the order status changes.
 
-## Running the app
+## Technologies
 
-```bash
-# development
-$ pnpm run start
+- **Language:** TypeScript
+- **Framework:** NestJS
+- **ORM:** Prisma
+- **Database:** PostgreSQL
+- **File Storage:** Cloudflare R2
+- **Authentication:** JWT (RS256) with Passport
+- **Tools and Libraries:**
+  - Zod
+  - Vitest
+  - Supertest
+  - Docker
+  - Biome
 
-# watch mode
-$ pnpm run start:dev
+## Architecture
 
-# production mode
-$ pnpm run start:prod
-```
+The project follows Clean Architecture and Domain-Driven Design (DDD) concepts:
 
-## Test
+- `src/core`: shared building blocks, such as entities, domain events and error handling
+- `src/domain`: business rules and use cases, split into `delivery` and `notification`
+- `src/infra`: NestJS controllers, database, authentication and storage
+
+When the status of an order changes, the `delivery` domain emits an event. Subscribers listen to it and call the `notification` use case, so the order use cases do not deal with notifications.
+
+## Installation and Setup
+
+### Prerequisites
+
+- Node.js
+- pnpm 10
+- Docker
+
+### Running the API
+
+1. Install dependencies:
+   ```bash
+   pnpm install
+   ```
+2. Create a `.env` file with the [environment variables](#environment-variables).
+3. Start the database:
+   ```bash
+   docker compose up -d
+   ```
+4. Generate the Prisma client and run the migrations:
+   ```bash
+   pnpm prisma generate
+   pnpm prisma migrate deploy
+   ```
+5. Create a sample admin and courier (see `prisma/seed.ts` for the credentials):
+   ```bash
+   pnpm prisma db seed
+   ```
+6. Start the development server:
+   ```bash
+   pnpm start:dev
+   ```
+
+The API runs at `http://localhost:3000`.
+
+## Tests
+
+There are 57 test files: 32 with unit tests and 25 with end-to-end tests.
 
 ```bash
 # unit tests
-$ pnpm run test
+pnpm test
 
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+# end-to-end tests
+pnpm test:e2e
 ```
 
-## Support
+The end-to-end tests need the database running, and each file uses its own database schema. They also need the [environment variables](#environment-variables), but the R2 values can be placeholders.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## Environment Variables
 
-## Stay in touch
+| Variable | Description |
+| --- | --- |
+| `DATABASE_URL` | With the Docker database: `postgresql://fastfeet:fastfeet@localhost:5432/fastfeet` |
+| `JWT_SECRET_KEY` | RSA private key, encoded in base64 |
+| `JWT_PUBLIC_KEY` | RSA public key, encoded in base64 |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account that owns the R2 bucket |
+| `AWS_BUCKET_NAME` | R2 bucket name |
+| `AWS_ACCESS_KEY_ID` | R2 access key |
+| `AWS_SECRET_ACCESS_KEY` | R2 secret key |
 
-- Author - [Kamil Myśliwiec](https://kamilmysliwiec.com)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+To generate the JWT keys:
 
-## License
+```bash
+openssl genrsa -out private.pem 2048
+openssl rsa -in private.pem -pubout -out public.pem
+openssl base64 -A -in private.pem
+openssl base64 -A -in public.pem
+```
 
-Nest is [MIT licensed](LICENSE).
+Do not commit the `.pem` files.
